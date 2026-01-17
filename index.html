@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>初中生計數機 - 支援多運算符</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial', sans-serif;
+        }
+        
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1a2980 0%, #26d0ce 100%);
+            padding: 20px;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 400px;
+            background-color: #ffffff;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(to right, #2c3e50, #3498db);
+            color: white;
+            text-align: center;
+            padding: 18px;
+            border-bottom: 5px solid #2ecc71;
+        }
+        
+        .header h1 {
+            font-size: 1.9rem;
+            margin-bottom: 8px;
+            text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.3);
+        }
+        
+        .header p {
+            font-size: 0.95rem;
+            opacity: 0.9;
+        }
+        
+        .display-container {
+            padding: 25px 25px 15px 25px;
+            background-color: #f1f8ff;
+            position: relative;
+        }
+        
+        .expression-display {
+            width: 100%;
+            min-height: 40px;
+            background-color: #f8f9fa;
+            color: #666;
+            border-radius: 8px;
+            padding: 8px 15px;
+            text-align: right;
+            font-size: 1.2rem;
+            overflow: hidden;
+            border: 2px solid #e0e0e0;
+            margin-bottom: 10px;
+            font-family: 'Courier New', monospace;
+            word-wrap: break-word;
+        }
+        
+        .display {
+            width: 100%;
+            height: 90px;
+            background-color: #1a2c42;
+            color: #2ecc71;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: right;
+            font-size: 2.5rem;
+            font-weight: bold;
+            overflow: hidden;
+            border: 4px solid #2c3e50;
+            box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.4);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .cooldown-display {
+            position: absolute;
+            top: 10px;
+            right: 25px;
+            font-size: 0.85rem;
+            color: #7f8c8d;
+            font-weight: bold;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 4px 10px;
+            border-radius: 15px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .cooldown-display.active {
+            color: #e74c3c;
+            background: rgba(231, 76, 60, 0.1);
+            animation: pulse 1s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+        
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            padding: 25px;
+            background: linear-gradient(to bottom, #ecf0f1, #d5dbdb);
+        }
+        
+        button {
+            border: none;
+            height: 70px;
+            border-radius: 12px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.15s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 5px 10px rgba(0, 0, 0, 0.15);
+        }
+        
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 7px 12px rgba(0, 0, 0, 0.2);
+        }
+        
+        button:active:not(:disabled) {
+            transform: translateY(1px);
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.15);
+        }
+        
+        .number {
+            background: linear-gradient(to bottom, #ffffff, #f0f0f0);
+            color: #2c3e50;
+            border: 2px solid #d0d0d0;
+        }
+        
+        .operator {
+            background: linear-gradient(to bottom, #3498db, #2980b9);
+            color: white;
+            border: 2px solid #2980b9;
+        }
+        
+        .function {
+            background: linear-gradient(to bottom, #9b59b6, #8e44ad);
+            color: white;
+            border: 2px solid #8e44ad;
+        }
+        
+        .equals {
+            background: linear-gradient(to bottom, #2ecc71, #27ae60);
+            color: white;
+            border: 2px solid #27ae60;
+        }
+        
+        .clear {
+            background: linear-gradient(to bottom, #e74c3c, #c0392b);
+            color: white;
+            border: 2px solid #c0392b;
+        }
+        
+        .zero {
+            grid-column: span 2;
+        }
+        
+        button:disabled {
+            background: linear-gradient(to bottom, #bdc3c7, #95a5a6) !important;
+            color: #7f8c8d !important;
+            border-color: #95a5a6 !important;
+            cursor: not-allowed;
+            transform: none !important;
+            box-shadow: 0 3px 5px rgba(0, 0, 0, 0.1) !important;
+        }
+        
+        .cooldown-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.85);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            color: white;
+            text-align: center;
+            display: none;
+        }
+        
+        .cooldown-overlay.show {
+            display: flex;
+        }
+        
+        .cooldown-overlay h2 {
+            font-size: 3.2rem;
+            margin-bottom: 25px;
+            color: #f1c40f;
+            text-shadow: 0 0 10px rgba(241, 196, 15, 0.5);
+        }
+        
+        .cooldown-overlay p {
+            font-size: 1.6rem;
+            margin-bottom: 10px;
+            max-width: 85%;
+            line-height: 1.4;
+        }
+        
+        .cooldown-countdown {
+            font-size: 6rem;
+            font-weight: bold;
+            color: #2ecc71;
+            margin: 25px 0;
+            text-shadow: 0 0 20px rgba(46, 204, 113, 0.8);
+        }
+        
+        .calculation-history {
+            margin-top: 20px;
+            background-color: white;
+            padding: 20px;
+            border-radius: 15px;
+            max-width: 400px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+            width: 100%;
+        }
+        
+        .calculation-history h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            text-align: center;
+            font-size: 1.3rem;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 8px;
+        }
+        
+        .history-list {
+            max-height: 150px;
+            overflow-y: auto;
+            padding: 8px;
+            background: #f9f9f9;
+            border-radius: 8px;
+            border: 1px solid #eee;
+        }
+        
+        .history-item {
+            padding: 10px;
+            border-bottom: 1px solid #e0e0e0;
+            font-family: 'Courier New', monospace;
+            font-size: 1.15rem;
+        }
+        
+        .history-item:last-child {
+            border-bottom: none;
+        }
+        
+        .history-item:nth-child(odd) {
+            background-color: #f0f8ff;
+        }
+        
+        .footer {
+            margin-top: 20px;
+            color: white;
+            text-align: center;
+            font-size: 0.95rem;
+            opacity: 0.9;
+            max-width: 400px;
+            line-height: 1.5;
+        }
+        
+        @media (max-width: 450px) {
+            .container {
+                max-width: 100%;
+                border-radius: 15px;
+            }
+            
+            .buttons {
+                padding: 20px;
+                gap: 10px;
+            }
+            
+            button {
+                height: 65px;
+                font-size: 1.4rem;
+                border-radius: 10px;
+            }
+            
+            .display {
+                height: 80px;
+                font-size: 2.2rem;
+                padding: 15px;
+            }
+            
+            .cooldown-countdown {
+                font-size: 5rem;
+            }
+            
+            .cooldown-overlay h2 {
+                font-size: 2.5rem;
+            }
+            
+            .cooldown-overlay p {
+                font-size: 1.3rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>初中生計數機</h1>
+            <p>支援多運算符 • 計算後需等待15秒</p>
+        </div>
+        
+        <div class="display-container">
+            <div class="cooldown-display" id="cooldownDisplay">冷卻: <span id="cooldownTimer">0</span>秒</div>
+            <div class="expression-display" id="expressionDisplay"></div>
+            <div class="display" id="display">0</div>
+        </div>
+        
+        <div class="buttons">
+            <!-- 第一行：清除和功能按鈕 -->
+            <button class="clear" id="clearBtn" onclick="clearDisplay()">C</button>
+            <button class="clear" id="deleteBtn" onclick="deleteLast()">⌫</button>
+            <button class="function" id="sqrtBtn" onclick="calculateSquareRoot()">√</button>
+            <button class="operator" id="divideBtn" onclick="appendOperator('/')">÷</button>
+            
+            <!-- 第二行：7 8 9 × -->
+            <button class="number" id="sevenBtn" onclick="appendNumber('7')">7</button>
+            <button class="number" id="eightBtn" onclick="appendNumber('8')">8</button>
+            <button class="number" id="nineBtn" onclick="appendNumber('9')">9</button>
+            <button class="operator" id="multiplyBtn" onclick="appendOperator('*')">×</button>
+            
+            <!-- 第三行：4 5 6 - -->
+            <button class="number" id="fourBtn" onclick="appendNumber('4')">4</button>
+            <button class="number" id="fiveBtn" onclick="appendNumber('5')">5</button>
+            <button class="number" id="sixBtn" onclick="appendNumber('6')">6</button>
+            <button class="operator" id="minusBtn" onclick="appendOperator('-')">-</button>
+            
+            <!-- 第四行：1 2 3 + -->
+            <button class="number" id="oneBtn" onclick="appendNumber('1')">1</button>
+            <button class="number" id="twoBtn" onclick="appendNumber('2')">2</button>
+            <button class="number" id="threeBtn" onclick="appendNumber('3')">3</button>
+            <button class="operator" id="plusBtn" onclick="appendOperator('+')">+</button>
+            
+            <!-- 第五行：0 . ( ) = -->
+            <button class="number zero" id="zeroBtn" onclick="appendNumber('0')">0</button>
+            <button class="number" id="decimalBtn" onclick="appendDecimal()">.</button>
+            <button class="function" id="parenthesisBtn" onclick="appendParenthesis()">( )</button>
+            <button class="equals" id="equalsBtn" onclick="calculate()">=</button>
+        </div>
+    </div>
+    
+    <div class="calculation-history">
+        <h3>計算歷史記錄</h3>
+        <div class="history-list" id="historyList">
+            <!-- 計算歷史將會顯示在這裡 -->
+        </div>
+    </div>
+    
+    <div class="footer">
+        <p>支援複雜表達式如：1-3*4, (2+3)*5, √(9)+4² 等</p>
+        <p>每次計算後冷卻15秒 • 包含括號功能</p>
+    </div>
+    
+    <div class="cooldown-overlay" id="cooldownOverlay">
+        <h2>計算完成!</h2>
+        <p>請等待冷卻時間結束後才能繼續計算</p>
+        <div class="cooldown-countdown" id="cooldownCountdown">15</div>
+        <p>上次計算: <span id="lastCalculation">0</span></p>
+    </div>
+
+    <script>
+        // 計數機變數
+        let display = document.getElementById('display');
+        let expressionDisplay = document.getElementById('expressionDisplay');
+        let currentExpression = ''; // 完整表達式
+        let currentInput = '0'; // 當前輸入
+        let isCooldownActive = false;
+        
+        // 冷卻計時器變數
+        let cooldownTimer;
+        let cooldownTime = 15;
+        let cooldownDisplay = document.getElementById('cooldownDisplay');
+        let cooldownTimerElement = document.getElementById('cooldownTimer');
+        let cooldownOverlay = document.getElementById('cooldownOverlay');
+        let cooldownCountdown = document.getElementById('cooldownCountdown');
+        let lastCalculationDisplay = document.getElementById('lastCalculation');
+        
+        // 計算歷史
+        let calculationHistory = [];
+        let historyList = document.getElementById('historyList');
+        
+        // 禁用所有按鈕
+        function disableAllButtons() {
+            const buttons = document.querySelectorAll('.buttons button');
+            buttons.forEach(button => {
+                button.disabled = true;
+            });
+        }
+        
+        // 啟用所有按鈕
+        function enableAllButtons() {
+            const buttons = document.querySelectorAll('.buttons button');
+            buttons.forEach(button => {
+                button.disabled = false;
+            });
+        }
+        
+        // 開始冷卻計時器
+        function startCooldown() {
+            isCooldownActive = true;
+            cooldownTime = 15;
+            cooldownTimerElement.textContent = cooldownTime;
+            cooldownCountdown.textContent = cooldownTime;
+            cooldownDisplay.classList.add('active');
+            
+            // 顯示冷卻畫面
+            cooldownOverlay.classList.add('show');
+            
+            // 禁用所有按鈕
+            disableAllButtons();
+            
+            // 啟動計時器
+            cooldownTimer = setInterval(() => {
+                cooldownTime--;
+                cooldownTimerElement.textContent = cooldownTime;
+                cooldownCountdown.textContent = cooldownTime;
+                
+                // 時間到，結束冷卻
+                if (cooldownTime <= 0) {
+                    clearInterval(cooldownTimer);
+                    endCooldown();
+                }
+            }, 1000);
+        }
+        
+        // 結束冷卻
+        function endCooldown() {
+            isCooldownActive = false;
+            cooldownDisplay.classList.remove('active');
+            cooldownOverlay.classList.remove('show');
+            enableAllButtons();
+            
+            // 重置顯示
+            clearDisplay();
+            
+            // 播放提示音效
+            playBeepSound();
+        }
+        
+        // 播放提示音效
+        function playBeepSound() {
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.value = 800;
+                oscillator.type = 'sine';
+                
+                gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.5);
+            } catch (e) {
+                // 音效不支援，忽略錯誤
+            }
+        }
+        
+        // 初始化計數機顯示
+        function updateDisplay() {
+            display.textContent = currentInput;
+            expressionDisplay.textContent = currentExpression;
+        }
+        
+        // 添加數字
+        function appendNumber(number) {
+            if (isCooldownActive) return;
+            
+            if (currentInput === '0' || /[+\-*/]$/.test(currentExpression)) {
+                currentInput = number;
+            } else {
+                currentInput += number;
+            }
+            
+            // 更新表達式
+            if (currentExpression === '' || /[+\-*/()]$/.test(currentExpression)) {
+                currentExpression += currentInput;
+            } else {
+                // 替換最後的數字
+                const lastNumberMatch = currentExpression.match(/(\d+\.?\d*)$/);
+                if (lastNumberMatch) {
+                    currentExpression = currentExpression.slice(0, -lastNumberMatch[0].length) + currentInput;
+                } else {
+                    currentExpression += currentInput;
+                }
+            }
+            
+            updateDisplay();
+        }
+        
+        // 添加小數點
+        function appendDecimal() {
+            if (isCooldownActive) return;
+            
+            if (!currentInput.includes('.')) {
+                currentInput += '.';
+                
+                // 更新表達式
+                const lastNumberMatch = currentExpression.match(/(\d+\.?\d*)$/);
+                if (lastNumberMatch) {
+                    currentExpression = currentExpression.slice(0, -lastNumberMatch[0].length) + currentInput;
+                } else {
+                    currentExpression += currentInput;
+                }
+                
+                updateDisplay();
+            }
+        }
+        
+        // 添加運算符
+        function appendOperator(op) {
+            if (isCooldownActive) return;
+            
+            // 如果表達式為空或最後是運算符，不能添加運算符
+            if (currentExpression === '' || /[+\-*/]$/.test(currentExpression)) {
+                return;
+            }
+            
+            // 添加運算符到表達式
+            const symbol = getOperatorSymbol(op);
+            currentExpression += ' ' + symbol + ' ';
+            currentInput = '0';
+            
+            updateDisplay();
+        }
+        
+        // 添加括號
+        function appendParenthesis() {
+            if (isCooldownActive) return;
+            
+            // 檢查是否需要左括號還是右括號
+            const openParenCount = (currentExpression.match(/\(/g) || []).length;
+            const closeParenCount = (currentExpression.match(/\)/g) || []).length;
+            
+            if (openParenCount <= closeParenCount || /[+\-*/]$/.test(currentExpression) || currentExpression === '') {
+                // 添加左括號
+                currentExpression += '(';
+                currentInput = '0';
+            } else {
+                // 添加右括號
+                currentExpression += ')';
+                currentInput = '0';
+            }
+            
+            updateDisplay();
+        }
+        
+        // 計算開方（平方根）
+        function calculateSquareRoot() {
+            if (isCooldownActive) return;
+            
+            // 將當前輸入計算平方根
+            const num = parseFloat(currentInput);
+            
+            if (isNaN(num)) {
+                currentInput = '錯誤';
+                updateDisplay();
+                return;
+            }
+            
+            if (num < 0) {
+                currentInput = '錯誤';
+                updateDisplay();
+                return;
+            }
+            
+            const result = Math.sqrt(num);
+            const roundedResult = Math.round(result * 100000000) / 100000000;
+            
+            // 替換表達式中的當前數字
+            const lastNumberMatch = currentExpression.match(/(\d+\.?\d*)$/);
+            if (lastNumberMatch) {
+                currentExpression = currentExpression.slice(0, -lastNumberMatch[0].length) + '√(' + num + ')';
+            } else {
+                currentExpression += '√(' + num + ')';
+            }
+            
+            currentInput = roundedResult.toString();
+            updateDisplay();
+        }
+        
+        // 計算表達式
+        function calculate() {
+            if (isCooldownActive || currentExpression === '') {
+                return;
+            }
+            
+            try {
+                // 處理表達式中的特殊符號
+                let expressionToEval = currentExpression
+                    .replace(/×/g, '*')
+                    .replace(/÷/g, '/')
+                    .replace(/√\((\d+\.?\d*)\)/g, 'Math.sqrt($1)');
+                
+                // 檢查括號是否平衡
+                const openParenCount = (expressionToEval.match(/\(/g) || []).length;
+                const closeParenCount = (expressionToEval.match(/\)/g) || []).length;
+                
+                if (openParenCount > closeParenCount) {
+                    // 自動補全缺少的右括號
+                    for (let i = 0; i < openParenCount - closeParenCount; i++) {
+                        expressionToEval += ')';
+                    }
+                }
+                
+                // 使用Function構造函數進行安全計算
+                const result = evaluateExpression(expressionToEval);
+                
+                if (isNaN(result) || !isFinite(result)) {
+                    throw new Error('計算錯誤');
+                }
+                
+                // 限制小數位數
+                const roundedResult = Math.round(result * 100000000) / 100000000;
+                
+                // 記錄計算歷史
+                const calculation = `${currentExpression} = ${roundedResult}`;
+                calculationHistory.unshift(calculation);
+                updateHistoryDisplay();
+                
+                // 顯示最後計算結果
+                lastCalculationDisplay.textContent = calculation;
+                
+                // 顯示結果
+                currentInput = roundedResult.toString();
+                currentExpression = roundedResult.toString();
+                updateDisplay();
+                
+                // 啟動冷卻計時器
+                startCooldown();
+                
+            } catch (error) {
+                currentInput = '錯誤';
+                currentExpression = '';
+                updateDisplay();
+            }
+        }
+        
+        // 安全評估表達式
+        function evaluateExpression(expr) {
+            // 移除所有空格
+            expr = expr.replace(/\s+/g, '');
+            
+            // 檢查表達式是否只包含安全字符
+            if (!/^[0-9+\-*/().\s√Mathsqrt]*$/.test(expr)) {
+                throw new Error('不安全表達式');
+            }
+            
+            try {
+                // 使用Function構造函數進行安全計算
+                return Function('"use strict"; return (' + expr + ')')();
+            } catch (e) {
+                throw new Error('計算錯誤');
+            }
+        }
+        
+        // 更新歷史顯示
+        function updateHistoryDisplay() {
+            historyList.innerHTML = '';
+            
+            // 只顯示最近的5條記錄
+            const recentHistory = calculationHistory.slice(0, 5);
+            
+            recentHistory.forEach(item => {
+                const historyItem = document.createElement('div');
+                historyItem.className = 'history-item';
+                historyItem.textContent = item;
+                historyList.appendChild(historyItem);
+            });
+        }
+        
+        // 清除顯示
+        function clearDisplay() {
+            if (isCooldownActive) return;
+            
+            currentInput = '0';
+            currentExpression = '';
+            updateDisplay();
+        }
+        
+        // 刪除最後一個字符
+        function deleteLast() {
+            if (isCooldownActive) return;
+            
+            if (currentExpression.length > 0) {
+                // 刪除表達式最後一個字符
+                currentExpression = currentExpression.slice(0, -1);
+                
+                // 從表達式中提取最後一個數字作為當前輸入
+                const matches = currentExpression.match(/(\d+\.?\d*)$/);
+                if (matches) {
+                    currentInput = matches[0];
+                } else {
+                    currentInput = '0';
+                }
+            } else {
+                currentInput = '0';
+            }
+            
+            if (currentExpression === '') {
+                currentInput = '0';
+            }
+            
+            updateDisplay();
+        }
+        
+        // 獲取運算符號顯示
+        function getOperatorSymbol(op) {
+            switch (op) {
+                case '+': return '+';
+                case '-': return '-';
+                case '*': return '×';
+                case '/': return '÷';
+                default: return op;
+            }
+        }
+        
+        // 監聽鍵盤輸入
+        document.addEventListener('keydown', (event) => {
+            if (isCooldownActive) return;
+            
+            const key = event.key;
+            
+            if (key >= '0' && key <= '9') {
+                appendNumber(key);
+            } else if (key === '.') {
+                appendDecimal();
+            } else if (key === '+' || key === '-' || key === '*' || key === '/') {
+                appendOperator(key);
+            } else if (key === 'Enter' || key === '=') {
+                calculate();
+            } else if (key === 'Escape' || key === 'Delete') {
+                clearDisplay();
+            } else if (key === 'Backspace') {
+                deleteLast();
+            } else if (key === '(' || key === ')') {
+                appendParenthesis();
+            } else if (key === 'r' || key === 'R') {
+                // R 鍵計算平方根
+                calculateSquareRoot();
+            }
+        });
+        
+        // 初始化
+        updateDisplay();
+        updateHistoryDisplay();
+        
+        // 添加教學提示
+        setTimeout(() => {
+            alert("歡迎使用新版初中生計數機！\n\n主要改進：\n• 支援多個運算符號的複雜表達式\n• 例如：1-3*4 = -11 (會先乘除後加減)\n• 例如：(2+3)*5 = 25 (支援括號)\n• 例如：√(9)+4 = 7 (支援開方)\n\n重要規則：\n• 每次計算得到答案後，計數機會進入15秒冷卻時間\n• 冷卻期間無法進行任何計算\n• 冷卻結束後會自動重置並播放提示音\n\n請試試輸入：1-3*4 然後按 =");
+        }, 500);
+    </script>
+</body>
+</html>
